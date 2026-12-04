@@ -1,5 +1,7 @@
 # Predicting Five-Year Breast Cancer Mortality with METABRIC
 
+[![Deploy notebook to GitHub Pages](https://github.com/arunkulkarni95/602-project/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/arunkulkarni95/602-project/actions/workflows/deploy-pages.yml)
+
 This repository contains the DATA 602 final group project. The final tutorial
 uses the METABRIC breast-cancer cohort to study which baseline clinical and
 tumor characteristics are associated with death within five years and whether
@@ -64,10 +66,15 @@ python -m pip install -r requirements.txt
 jupyter notebook Checkpoint_3_Final_Tutorial.ipynb
 ```
 
-Before publishing, run the notebook from a clean kernel and export it:
+## Published tutorial
+
+The executed notebook is published at
+[https://arunkulkarni95.github.io/602-project/](https://arunkulkarni95.github.io/602-project/).
+Every push to `main` rebuilds and deploys the tutorial automatically. This
+includes both direct pushes and pull-request merges.
+
+To produce the same page locally, run:
 
 ```powershell
 jupyter nbconvert --to html --execute Checkpoint_3_Final_Tutorial.ipynb --output index.html --output-dir docs
 ```
-
-The final GitHub Pages URL will be added here after publication.
