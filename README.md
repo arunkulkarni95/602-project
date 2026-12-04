@@ -1,10 +1,72 @@
-# Colorectal Cancer Data Analysis
+# Predicting Five-Year Breast Cancer Mortality with METABRIC
 
-## Topic
-We are choosing to analyze [this](https://www.kaggle.com/datasets/ankushpanday2/colorectal-cancer-global-dataset-and-predictions) dataset containing real-world information about colorectal cancer cases from different countries. 
+This repository contains the DATA 602 final group project. The final tutorial
+uses the METABRIC breast-cancer cohort to study which baseline clinical and
+tumor characteristics are associated with death within five years and whether
+those characteristics support useful prediction.
 
-## Group Members:
+## Approved dataset change
+
+Checkpoints 1 and 2 used Kaggle's
+[*Colorectal Cancer Global Dataset & Predictions*](https://www.kaggle.com/datasets/ankushpanday2/colorectal-cancer-global-dataset-and-predictions).
+During exploratory analysis, the team found unusually uniform
+feature distributions, negligible relationships among clinically related
+variables, and inconsistencies between the survival and mortality fields.
+These findings raised concerns that the dataset was synthetic or otherwise
+unsuitable for meaningful modeling. Professor Alam approved switching to
+another cancer-related dataset for Checkpoint 3, so the final project uses the
+real METABRIC breast-cancer clinical dataset from cBioPortal. The final tutorial
+repeats data curation, EDA, and modeling with METABRIC and does not combine the
+earlier colorectal results with the new analysis.
+
+## Team
+
 - Arun Kulkarni
 - Aurindom Mahanti
 - Giriprasad Radhakrishnan
 - Samir Sayed
+
+## Data source
+
+The project uses the patient- and sample-level clinical tables from the
+[cBioPortal METABRIC study](https://www.cbioportal.org/study/summary?id=brca_metabric),
+pinned to cBioPortal DataHub commit
+[`9b965f2`](https://github.com/cBioPortal/datahub/commit/9b965f24060360bafdb7fcb745e56099a00c668b)
+for reproducibility. Local copies of the two clinical TSV files are stored in
+[`data/`](data/), so the notebook runs without downloading data. Their original
+download URLs and SHA-256 checksums are recorded in `data/README.md`.
+
+The primary cohort paper is:
+
+> Curtis et al. (2012), *The genomic and transcriptomic architecture of 2,000
+> breast tumours reveals novel subgroups*, Nature 486, 346-352.
+> https://doi.org/10.1038/nature10983
+
+## Repository contents
+
+- `Checkpoint_3_Final_Tutorial.ipynb` - source of truth for the final tutorial.
+- `data/` - pinned METABRIC patient and sample clinical tables plus provenance.
+- `CHECKPOINT_3_WORKPLAN.md` - team members and assigned tasks.
+- `report.tex` - Overleaf-ready report structure, including the approved dataset
+  change and required cover/contribution pages.
+- `Checkpoint_2_Preprocessing_EDA_SummaryStatistics.ipynb` - preserved original
+  Checkpoint 2 submission and the data-quality evidence motivating the switch.
+- `requirements.txt` - initial reproducible Python environment specification;
+  exact installed versions should be frozen after the final successful run.
+
+## Setup
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+jupyter notebook Checkpoint_3_Final_Tutorial.ipynb
+```
+
+Before publishing, run the notebook from a clean kernel and export it:
+
+```powershell
+jupyter nbconvert --to html --execute Checkpoint_3_Final_Tutorial.ipynb --output index.html --output-dir docs
+```
+
+The final GitHub Pages URL will be added here after publication.

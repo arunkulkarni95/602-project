@@ -1,0 +1,154 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=blue, citecolor=blue}
+
+\title{Predicting Five-Year Breast Cancer Mortality with METABRIC}
+\author{}
+\date{}
+
+\begin{document}
+\pagenumbering{gobble}
+
+% Page 1: required project information
+\begin{titlepage}
+    \centering
+    {\Large DATA 602 --- Principles of Data Science\par}
+    \vspace{0.5cm}
+    {\large Fall 2026\par}
+    \vspace{0.5cm}
+    {\large Instructor: Dr. Fardina Alam\par}
+    \vspace{1.5cm}
+    {\LARGE\bfseries Predicting Five-Year Breast Cancer Mortality with METABRIC\par}
+    \vspace{1.5cm}
+    {\large Final tutorial: \href{TUTORIAL-URL-HERE}{TUTORIAL-URL-HERE}\par}
+    \vspace{1.5cm}
+    {\large
+        Arun Kulkarni\\
+        Aurindom Mahanti\\
+        Giriprasad Radhakrishnan\\
+        Samir Sayed
+    \par}
+    \vfill
+    {\large Submission date: DATE-HERE\par}
+\end{titlepage}
+\pagenumbering{roman}
+
+% Page 2: required contribution summaries. Replace planned tasks with completed work.
+\section*{Contributions}
+
+\textbf{Arun Kulkarni (G, H).}\\
+Integrated the final tutorial, maintained the repository and README, and ran the
+reproducibility and publication checks. Exported the executed notebook and
+verified the GitHub Pages tutorial.
+
+\textbf{Aurindom Mahanti (B, C).}\\
+Curated and cleaned the METABRIC clinical tables, constructed the five-year
+outcome, and completed the exploratory and statistical analyses. Produced and
+interpreted the EDA figures.
+
+\textbf{Giriprasad Radhakrishnan (D, E, F).}\\
+Developed the preprocessing and classification pipelines, trained and compared
+the models, and evaluated the held-out test set. Produced the model comparison,
+confusion-matrix, ROC, coefficient, and decision-tree figures.
+
+\textbf{Samir Sayed (F, G, H).}\\
+Developed the report narrative, ethics, limitations, conclusions, and future
+work. Prepared the presentation and coordinated the report contribution page
+and final contribution slide.
+
+\clearpage
+\pagenumbering{arabic}
+
+\section{Introduction}
+
+% Add concise medical background with authoritative citations.
+This project investigates which baseline clinical and tumor characteristics are
+associated with death within five years in the METABRIC breast-cancer cohort and
+whether simple, interpretable classifiers can predict that outcome. The research
+questions, motivation, and importance should be stated here for both technical
+and general readers.
+
+\subsection{Approved Dataset Change}
+
+Checkpoints 1 and 2 used Kaggle's
+\href{https://www.kaggle.com/datasets/ankushpanday2/colorectal-cancer-global-dataset-and-predictions}
+{Colorectal Cancer Global Dataset \& Predictions}. During exploratory analysis,
+the team found unusually uniform feature distributions, negligible relationships
+among clinically related variables, and inconsistencies between the survival and
+mortality fields. These findings raised concerns that the dataset was synthetic
+or otherwise unsuitable for meaningful modeling. Professor Alam approved
+switching to another cancer-related dataset for Checkpoint 3, so the final
+project uses the real
+\href{https://www.cbioportal.org/study/summary?id=brca_metabric}
+{METABRIC breast-cancer clinical dataset} from cBioPortal. The final analysis
+repeats data curation, EDA, and modeling with METABRIC and does not combine the
+earlier colorectal results with the new analysis.
+
+\section{Data Curation}
+
+% Describe the patient/sample tables, pinned source commit, row meaning, merge,
+% cleaning rules, missingness, validation, censoring rule, and final cohort.
+The patient- and sample-level METABRIC clinical tables are joined one-to-one on
+the patient identifier. The pinned files contain 2,509 merged patients. After
+excluding living patients with less than 60 months of follow-up or unavailable
+survival time, the five-year analysis cohort contains 1,917 patients: 427 deaths
+within five years and 1,490 non-events.
+
+\section{Exploratory Data Analysis}
+
+% Insert the data-quality summary and selected notebook plots. Present three
+% conclusions using chi-square, Welch t-test, and Pearson correlation. For each,
+% state hypotheses, assumptions, statistic, p-value, conclusion, and limitation.
+
+\section{Primary Machine-Learning Analysis}
+
+% Explain predictor selection and leakage exclusions, the stratified 80/20 split,
+% pipelines, five-fold cross-validation, macro-F1 selection, and the rationale
+% for the dummy baseline, logistic regression, and decision tree.
+
+\subsection{Model Diagram}
+
+% Insert a simple diagram: raw tables -> merge/clean -> target/features ->
+% train/test split -> CV pipelines -> final held-out evaluation.
+
+\section{Results and Visualization}
+
+% Insert the final metric table, confusion matrices, ROC plot, coefficient plot,
+% and shallow tree. Compare predictions with actual test outcomes and discuss
+% false negatives and false positives. Use only numbers exported by the notebook.
+
+\section{Insights and Conclusions}
+
+% Answer each research question directly. Distinguish statistical association
+% from prediction and statistical significance from practical usefulness.
+
+\section{Data Science Ethics, Limitations, and Future Work}
+
+% Discuss historical-cohort generalizability, predominantly female patients,
+% unavailable demographics, missing stage/subtype values, the selected cohort
+% created by five-year follow-up requirements, all-cause mortality, unequal error
+% consequences, lack of causal claims, and prohibition on clinical use. Suggest
+% external validation and survival analysis as future work.
+
+\section{References}
+
+% Replace this scaffold with the bibliography style used by the group.
+\begin{itemize}
+    \item Curtis et al. (2012). The genomic and transcriptomic architecture of
+    2,000 breast tumours reveals novel subgroups. \emph{Nature}, 486, 346--352.
+    \url{https://doi.org/10.1038/nature10983}
+    \item Pereira et al. (2016). The somatic mutation profiles of 2,433 breast
+    cancers refine their genomic and transcriptomic landscapes.
+    \emph{Nature Communications}, 7, 11479.
+    \url{https://doi.org/10.1038/ncomms11479}
+    \item cBioPortal METABRIC study.
+    \url{https://www.cbioportal.org/study/summary?id=brca_metabric}
+\end{itemize}
+
+\end{document}
