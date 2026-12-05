@@ -14,5 +14,4 @@ Original files:
 - [Patient clinical table](https://media.githubusercontent.com/media/cBioPortal/datahub/9b965f24060360bafdb7fcb745e56099a00c668b/public/brca_metabric/data_clinical_patient.txt)
 - [Sample clinical table](https://media.githubusercontent.com/media/cBioPortal/datahub/9b965f24060360bafdb7fcb745e56099a00c668b/public/brca_metabric/data_clinical_sample.txt)
 
-The notebook reads these repository copies from `data/`; it does not contact the
-remote source during execution.
+The notebook loads these repository copies directly from `data/`.

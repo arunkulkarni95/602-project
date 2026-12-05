@@ -1,11 +1,12 @@
-# Predicting Five-Year Breast Cancer Mortality with METABRIC
+# Predicting Five-Year Mortality in the METABRIC Breast Cancer Cohort
 
 [![Deploy notebook to GitHub Pages](https://github.com/arunkulkarni95/602-project/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/arunkulkarni95/602-project/actions/workflows/deploy-pages.yml)
 
 This repository contains the DATA 602 final group project. The final tutorial
 uses the METABRIC breast-cancer cohort to study which baseline clinical and
 tumor characteristics are associated with death within five years and whether
-those characteristics support useful prediction.
+those characteristics support useful prediction. The target uses overall
+survival and includes deaths from any cause.
 
 ## Approved dataset change
 
@@ -14,12 +15,12 @@ Checkpoints 1 and 2 used Kaggle's
 During exploratory analysis, the team found unusually uniform
 feature distributions, negligible relationships among clinically related
 variables, and inconsistencies between the survival and mortality fields.
-These findings raised concerns that the dataset was synthetic or otherwise
-unsuitable for meaningful modeling. Professor Alam approved switching to
-another cancer-related dataset for Checkpoint 3, so the final project uses the
-real METABRIC breast-cancer clinical dataset from cBioPortal. The final tutorial
-repeats data curation, EDA, and modeling with METABRIC and does not combine the
-earlier colorectal results with the new analysis.
+These findings raised concerns about the data's origin and suitability for
+modeling. Professor Alam approved switching to another cancer-related dataset
+for Checkpoint 3. We chose the METABRIC breast cancer clinical dataset from
+cBioPortal because it has published cohort documentation and recorded follow-up.
+The final tutorial repeats data curation, EDA, and modeling with METABRIC. The
+original notebook remains in the repository as the record of Checkpoint 2.
 
 ## Team
 
@@ -35,7 +36,7 @@ The project uses the patient- and sample-level clinical tables from the
 pinned to cBioPortal DataHub commit
 [`9b965f2`](https://github.com/cBioPortal/datahub/commit/9b965f24060360bafdb7fcb745e56099a00c668b)
 for reproducibility. Local copies of the two clinical TSV files are stored in
-[`data/`](data/), so the notebook runs without downloading data. Their original
+[`data/`](data/), and the notebook loads those files directly. Their original
 download URLs and SHA-256 checksums are recorded in `data/README.md`.
 
 The primary cohort paper is:
