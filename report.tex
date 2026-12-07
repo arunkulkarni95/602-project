@@ -53,9 +53,11 @@ slides with speaker notes. Maintained the README and Pages workflow and checked
 that the complete notebook could be executed and exported to HTML.
 
 \textbf{Aurindom Mahanti (B, C).}\\
-Curated and cleaned the METABRIC clinical tables, constructed the five-year
-outcome, and completed the exploratory and statistical analyses. Produced and
-interpreted the EDA figures.
+Cleaned the merged METABRIC data, checked for values outside expected ranges,
+reviewed the missing values, and wrote the data dictionary. Made the EDA plots
+and ran the tumor stage chi-square test. Also wrote the notebook's EDA
+explanations, drafted the report's cleaning and EDA sections, and made slides 5
+and 6.
 
 \textbf{Giriprasad Radhakrishnan (D, E, F).}\\
 Developed the preprocessing and classification pipelines, trained and compared
@@ -164,14 +166,201 @@ Week 6, exclusions can change the population being described. Our findings
 therefore concern the evaluable cohort, and missing predictor values are
 handled separately from missing outcomes.
 
-% Aurindom: add the detailed cleaning rules, conversion-failure checks,
-% missing-predictor strategy, data dictionary, and supporting figure here.
+\subsection{Cleaning and Missing Values}
+
+After merging the tables, we cleaned the data in four steps. The notebook shows
+each one.
+
+\begin{enumerate}
+    \item \textbf{Tidy the text.} We removed extra spaces, treated empty strings
+    as missing, and fixed one spelling mistake in the \texttt{ER\_IHC} column,
+    where ``Positve'' became ``Positive''.
+    \item \textbf{Convert numbers.} Age, positive lymph nodes, tumor size,
+    grade, stage, mutation burden, and survival times became numeric. Anything
+    that could not be read as a number was marked missing.
+    \item \textbf{Check ranges.} We looked for ages outside 18 to 110, negative
+    node counts, tumor sizes of zero or less, and negative survival times. There
+    were none, and the notebook stops with an error if any show up later.
+    \item \textbf{Keep unusual values.} Some tumors reach 182~mm and some
+    patients have up to 45 positive nodes. These are medically possible, so they
+    stay.
+\end{enumerate}
+
+We did not remove any duplicates. Each patient ID appears only once in each
+table.
+
+Missing values in the predictors were our biggest data quality problem. Of the
+1,917 patients, 499 (26.0\%) have no tumor stage, 213 (11.1\%) have no
+three-gene classification, and 84 (4.4\%) have no tumor grade. Positive lymph
+nodes, cellularity, histological subtype, and tumor size are each missing for
+under 4\% of patients, and every other predictor is missing for 0.1\% or fewer
+(Figure~\ref{fig:missing}). We kept these patients. Dropping everyone with a gap
+would throw away a big chunk of the data and could skew the results. So cleaning
+leaves the gaps alone. Later, the model pipeline fills numeric gaps with the
+median and puts categorical gaps in a ``Missing'' group. It learns those fill
+values from the training data only, so the test data never influences them.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{figures/eda_outcome_missing.png}
+    \caption{Left: 427 patients (22.3\%) died within five years and 1,490
+    (77.7\%) did not. Right: percent of missing values in each predictor. Tumor
+    stage has the most.}
+    \label{fig:missing}
+\end{figure}
+
+\subsection{Analysis Variables}
+
+Table~\ref{tab:dictionary} lists the fields we use. Survival time, survival
+status, and relapse fields are only used to define the outcome. They stay out of
+the model because they would give away the answer. Treatment fields are left out
+too, since we want to predict from information available at baseline.
+
+\begin{table}[ht]
+    \centering
+    \small
+    \begin{tabular}{@{}p{5.2cm}p{2.3cm}p{6.6cm}@{}}
+        \toprule
+        Variable & Type & Meaning \\
+        \midrule
+        \texttt{AGE\_AT\_DIAGNOSIS} & Numeric & Age when cancer was diagnosed \\
+        \texttt{LYMPH\_NODES\_EXAMINED\_POSITIVE} & Numeric & Examined lymph nodes that contain cancer \\
+        \texttt{TUMOR\_SIZE} & Numeric & Tumor size in millimeters \\
+        \texttt{TMB\_NONSYNONYMOUS} & Numeric & Nonsynonymous tumor mutation burden \\
+        \texttt{TUMOR\_STAGE}, \texttt{GRADE} & Categorical & Recorded stage and histologic grade \\
+        \texttt{CELLULARITY} & Categorical & Estimated tumor cellularity \\
+        \texttt{INFERRED\_MENOPAUSAL\_STATE} & Categorical & Inferred menopausal state \\
+        \texttt{ER\_STATUS}, \texttt{PR\_STATUS}, \texttt{HER2\_STATUS} & Categorical & Tumor receptor status \\
+        \texttt{HISTOLOGICAL\_SUBTYPE} & Categorical & Histological tumor subtype \\
+        \texttt{INTCLUST}, \texttt{CLAUDIN\_SUBTYPE}, \texttt{THREEGENE} & Categorical & Molecular subtype groups \\
+        \texttt{DEATH\_WITHIN\_5Y} & Binary target & Death before 60 months \\
+        \bottomrule
+    \end{tabular}
+    \caption{Data dictionary for the variables used in the analysis.}
+    \label{tab:dictionary}
+\end{table}
 
 \section{Exploratory Data Analysis}
 
-% Insert the data-quality summary and selected notebook plots. Present three
-% conclusions using chi-square, Welch t-test, and Pearson correlation. For each,
-% state hypotheses, assumptions, statistic, p-value, conclusion, and limitation.
+\subsection{What the Data Looks Like}
+
+Our analysis covers 1,917 patients, all female, with 15 candidate predictors
+(4 numeric and 11 categorical). About 22\% of them died within five years. That
+imbalance matters. A model that always predicted survival would be right about
+78\% of the time and still miss every death.
+
+Patients were 61.2 years old on average at diagnosis (standard deviation 12.9).
+The other three numeric predictors are lopsided, with lots of low values and a
+few very high ones (Figure~\ref{fig:distributions}). Half the patients have no
+positive lymph nodes, the median tumor is 23~mm, and the median mutation burden
+is 6.5. The usual 1.5 times IQR rule flags 146 tumors as unusually large. They
+are real measurements, so we kept them.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/eda_distributions.png}
+    \caption{The four numeric predictors. Age is fairly balanced around the
+    middle. Positive nodes, tumor size, and mutation burden pile up at low values
+    with a long tail of higher ones.}
+    \label{fig:distributions}
+\end{figure}
+
+The correlation heatmap (Figure~\ref{fig:correlation}) shows that most numeric
+predictors have little linear relationship with each other. Tumor size and
+positive nodes are the closest pair, and even that link is weak ($r = 0.27$). So
+the predictors are not simply repeating one another.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.6\textwidth]{figures/eda_correlation.png}
+    \caption{Pearson correlations between the numeric predictors. Darker red
+    means a stronger positive link. Values near zero mean little or no linear
+    link.}
+    \label{fig:correlation}
+\end{figure}
+
+\subsection{Conclusion 1: Tumor Stage and Five-Year Mortality}
+
+Our first question was whether tumor stage is linked to death within five
+years. Both are categories, so we used a chi-square test of independence. Stages
+0 and 1 were combined, and so were stages 3 and 4, because the separate groups
+were small. The null hypothesis is that stage and outcome are independent. The
+alternative is that they are associated. The test wants every expected count to
+be at least 5. Ours are all at least 27.1, so it is a good fit.
+
+The death rate climbs with stage (Figure~\ref{fig:stage}): 9.0\% at stage 0/1
+(45 of 498 patients), 24.9\% at stage 2 (198 of 795), and 51.2\% at stage 3/4
+(64 of 125). The test gives $\chi^2 = 116.0$ with 2 degrees of freedom and
+$p < 0.001$. That is well below 0.05, so we reject the null hypothesis. The link
+is moderate (Cram\'er's $V \approx 0.29$).
+
+Two limits apply. First, this is an association and does not show that stage
+causes death. Second, 499 patients (26\%) had no stage recorded and had to be
+left out. Their death rate was 24.1\%, close to the overall 22.3\%, but we
+cannot rule out some bias from leaving them out.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/eda_stage_mortality.png}
+    \caption{Share of patients who died within five years in each stage group.
+    The share rises sharply at later stages.}
+    \label{fig:stage}
+\end{figure}
+
+\subsection{Conclusion 2: Age at Diagnosis and Five-Year Mortality}
+
+Next we asked whether patients who died within five years were older at
+diagnosis. We compared average ages with a Welch t-test, which does not need the
+two groups to have the same spread. The null hypothesis is that the average ages
+are equal. The groups are large (427 and 1,490 patients), so the test copes well
+with the small departures from a bell shape in the data.
+
+Patients who died averaged 62.4 years at diagnosis, against 60.8 years for those
+who did not, a gap of 1.6 years. The test gives $t = 1.95$ and $p = 0.052$.
+That is just above 0.05, so we fail to reject the null hypothesis. The
+difference is small (Cohen's $d \approx 0.12$), and the two age distributions
+overlap almost completely (Figure~\ref{fig:age}). Age alone says little about
+who dies within five years, so we treat this as weak evidence at best.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/eda_age_violin.png}
+    \caption{Age at diagnosis by five-year outcome. The box inside each violin
+    shows the median and quartiles. The two groups look very alike.}
+    \label{fig:age}
+\end{figure}
+
+\subsection{Conclusion 3: Tumor Size and Positive Lymph Nodes}
+
+Last, we asked whether larger tumors come with more positive lymph nodes. Both
+are numeric, so we used Pearson correlation. The null hypothesis is that the true
+correlation is zero. We looked at the scatterplot first, in case unusual points
+or a curved pattern might distort the result.
+
+The link is positive but weak ($r = 0.27$, $p < 0.001$, $n = 1{,}827$), so we
+reject the null hypothesis (Figure~\ref{fig:sizenodes}). Since $r^2 \approx 0.07$,
+tumor size explains only about 7\% of the variation in node counts. Most
+patients have few or no positive nodes, and a handful have far higher counts. A
+Spearman check gives a similar answer ($\rho = 0.30$), so those extreme points
+do not seem to be driving the result. As before, the two measures move together,
+but that does not show that one causes the other.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/eda_size_nodes.png}
+    \caption{Tumor size and positive lymph nodes for each patient, with a fitted
+    line. The line slopes up gently and the points are spread widely around it.}
+    \label{fig:sizenodes}
+\end{figure}
+
+\subsection{What This Means for Modeling}
+
+The EDA shapes how we build the models. Stage clearly relates to the outcome,
+but we need to look at all the predictors together to see what each one adds.
+Deaths are the less common outcome, so we use a stratified split, class weights,
+and F1 score instead of accuracy alone. And we fill in missing stage and subtype
+values inside the training folds, so the test data cannot influence those
+choices.
 
 \section{Primary Machine-Learning Analysis}
 
