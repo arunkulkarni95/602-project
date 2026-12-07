@@ -364,20 +364,216 @@ choices.
 
 \section{Primary Machine-Learning Analysis}
 
-% Explain predictor selection and leakage exclusions, the stratified 80/20 split,
-% pipelines, five-fold cross-validation, macro-F1 selection, and the rationale
-% for the dummy baseline, logistic regression, and decision tree.
+The analysis used binary classification to predict whether a patient died
+within five years of diagnosis. Deaths accounted for 22.3\% of the cohort,
+making the outcome classes imbalanced. We accounted for this imbalance when
+splitting the data, training the models and evaluating their performance.
+
+\subsection{Predictors and Leakage Control}
+
+We included 15 predictors available at diagnosis. Four were numeric: age at
+diagnosis, number of positive lymph nodes, tumor size and nonsynonymous tumor
+mutation burden. The remaining eleven were categorical: tumor stage, grade,
+cellularity, inferred menopausal state, ER, PR and HER2 status, histological
+subtype, integrative cluster, claudin subtype and the three-gene classifier.
+
+We excluded variables that could reveal the outcome or that fell outside the
+scope of prediction at diagnosis. Survival time, survival status and relapse
+fields were removed because they contain information used to define the outcome
+or recorded during follow-up. Treatment variables were also excluded because
+the project asks for prediction from baseline clinical and tumor
+characteristics, and treatment is not part of that question. We removed patient
+and sample IDs, cohort labels and the Nottingham Prognostic Index as well. The
+index combines tumor size, lymph-node involvement and grade, all of which were
+already included separately. An assertion in the notebook checks that none of
+these excluded columns enters the model.
+
+\subsection{Split and Preprocessing}
+
+We reserved 20\% of patients for testing using a stratified split with a random
+seed of 42. This produced 1,533 training patients and 384 test patients, with
+death rates of 22.2\% and 22.4\%, respectively. The test set remained untouched
+until the final evaluation.
+
+All preprocessing was carried out within scikit-learn pipelines. Missing numeric
+values were replaced with the median, missingness indicators were added, and
+numeric features were standardized. Missing categorical values received a
+separate ``Missing'' label before one-hot encoding. Keeping these steps inside
+the pipelines ensured that preprocessing was fitted using only the training
+portion of each fold, so information from the validation or test patients could
+not influence it.
+
+\subsection{Models and Cross-Validation}
+
+We compared three models covered in the course:
+
+\begin{itemize}
+    \item \textbf{Dummy baseline:} Always predicts the majority class, ``no
+    death,'' providing a reference against which to judge the other models.
+    \item \textbf{Logistic regression:} Uses a linear relationship between the
+    predictors and the log-odds of death, with coefficients that can be
+    interpreted. We applied balanced class weights and tested three
+    regularization settings: $C = 0.1$, 1 and 10.
+    \item \textbf{Decision tree:} Learns if/then rules and can capture
+    interactions between predictors. We applied balanced class weights and
+    tested maximum depths of 3, 5, 8 and unlimited, alongside minimum leaf sizes
+    of 5, 10 and 20 patients.
+\end{itemize}
+
+We selected model settings through five-fold stratified cross-validation using
+only the training set. Performance was measured with macro-F1, which gives equal
+weight to the F1 scores for deaths and survivors. This ensures that performance
+on deaths, the minority class, counts as much as performance on survivors.
+After selecting the best settings for each model, we refitted each model on the
+full training set and evaluated it once on the held-out test set.
 
 \subsection{Model Diagram}
 
-% Insert a simple diagram: raw tables -> merge/clean -> target/features ->
-% train/test split -> CV pipelines -> final held-out evaluation.
+Figure~\ref{fig:pipeline} summarizes the full workflow, from the raw tables to
+the final evaluation on the held-out test set.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{figures/model_pipeline.png}
+    \caption{Modeling workflow. Steps 4 and 5 use only the training data. The
+    test set is used once, in step 6.}
+    \label{fig:pipeline}
+\end{figure}
 
 \section{Results and Visualization}
 
-% Insert the final metric table, confusion matrices, ROC plot, coefficient plot,
-% and shallow tree. Compare predictions with actual test outcomes and discuss
-% false negatives and false positives. Use only numbers exported by the notebook.
+\subsection{Cross-Validation}
+
+Table~\ref{tab:cv} summarizes the cross-validation results. Both predictive
+models clearly outperformed the dummy baseline. Logistic regression achieved the
+highest average score and showed less variation across folds than the decision
+tree, so we selected it for final evaluation. Performance was also consistent
+across the three $C$ values tested, with scores of 0.620, 0.619 and 0.616. This
+suggests that the result was not particularly sensitive to the regularization
+setting.
+
+The decision tree showed a clear tendency to overfit when its depth was
+unrestricted. It scored 0.82 on the training folds but only 0.575 on the
+validation folds. Limiting its maximum depth to 5 reduced this gap, bringing the
+training and validation scores to approximately 0.67 and 0.60 respectively.
+
+\begin{table}[ht]
+    \centering
+    \begin{tabular}{lccl}
+        \toprule
+        Model & Mean macro-F1 & SD & Selected settings \\
+        \midrule
+        Logistic regression & 0.620 & 0.024 & $C = 0.1$ \\
+        Decision tree & 0.598 & 0.032 & max depth 5, min leaf 5 \\
+        Dummy baseline & 0.437 & 0.000 & always ``no death'' \\
+        \bottomrule
+    \end{tabular}
+    \caption{Five-fold cross-validation on the 1,533 training patients.}
+    \label{tab:cv}
+\end{table}
+
+\subsection{Held-Out Test Set}
+
+Table~\ref{tab:test} presents the results for the 384 held-out patients,
+including 86 who died within five years. Logistic regression achieved the
+highest F1 score, recall, precision and ROC-AUC. The dummy baseline was better
+only on accuracy and specificity, and only because it predicted survival for
+every patient. These results followed the same ranking as in cross-validation,
+and no model settings were changed after examining the test results.
+
+\begin{table}[ht]
+    \centering
+    \small
+    \begin{tabular}{lccccccc}
+        \toprule
+        Model & Acc. & Bal.\ acc. & Precision & Recall & Spec. & F1 & ROC-AUC \\
+        \midrule
+        Logistic regression & 0.758 & 0.753 & 0.474 & 0.744 & 0.762 & 0.579 & 0.826 \\
+        Decision tree & 0.669 & 0.684 & 0.374 & 0.709 & 0.658 & 0.490 & 0.706 \\
+        Dummy baseline & 0.776 & 0.500 & 0.000 & 0.000 & 1.000 & 0.000 & 0.500 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Held-out test results. Acc.\ is accuracy, Bal.\ acc.\ is balanced
+    accuracy and Spec.\ is specificity. Precision, recall and F1 refer to the
+    ``death within five years'' class.}
+    \label{tab:test}
+\end{table}
+
+The dummy baseline highlights the limitations of accuracy in this dataset. By
+predicting that every patient would survive, it achieved the highest accuracy,
+0.776, while failing to identify any of the 86 deaths.
+
+Figure~\ref{fig:confusion} shows the breakdown of correct and incorrect
+predictions. Logistic regression identified 64 of the 86 deaths and missed 22.
+It also incorrectly predicted death for 71 of the 298 survivors, meaning that
+just under half of its death predictions were correct. This reflects the
+intended tradeoff from class weighting, which places greater emphasis on
+identifying deaths. In a healthcare setting, missing a high-risk patient is
+generally considered more serious than raising a false alarm. The decision tree
+identified a similar number of deaths (61) but produced more false alarms (102).
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{figures/model_confusion_matrices.png}
+    \caption{Confusion matrices on the held-out test set. Rows are the true
+    outcome and columns are the prediction.}
+    \label{fig:confusion}
+\end{figure}
+
+The ROC curves in Figure~\ref{fig:roc} show how well the models rank patients
+across different classification thresholds. Logistic regression's curve lies
+above the decision tree's at almost every false-positive rate, with a ROC-AUC of
+0.826 compared with 0.706. The dummy baseline follows the diagonal, indicating
+no ability to distinguish between the two outcomes.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.7\textwidth]{figures/model_roc_curves.png}
+    \caption{ROC curves on the held-out test set.}
+    \label{fig:roc}
+\end{figure}
+
+\subsection{What the Models Learned}
+
+Figure~\ref{fig:coef} presents the largest logistic-regression coefficients.
+Most were consistent with the patterns observed during exploratory data
+analysis. Stage 3, more positive lymph nodes, larger tumors and ER-negative
+status were associated with higher predicted risk. Stage 1 and ER-positive
+status were associated with lower predicted risk.
+
+Age had the largest positive coefficient (+0.47), although the t-test in
+Section~3 found no significant age difference between the outcome groups. These
+findings address different questions: the t-test examines age on its own,
+whereas the regression coefficient describes its association with the outcome
+after accounting for the other features. Age also overlaps strongly with
+inferred menopausal state in this dataset. Premenopausal patients ranged from
+21.9 to 50.0 years old, while postmenopausal patients ranged from 50.0 to 96.3,
+suggesting that these features contain much of the same information.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/model_coefficients.png}
+    \caption{The eight largest positive and negative logistic-regression
+    coefficients, on the log-odds scale. Numeric features are standardized.}
+    \label{fig:coef}
+\end{figure}
+
+The decision tree revealed similar patterns (Figure~\ref{fig:tree}). Its first
+split separated patients according to whether they had any positive lymph nodes.
+For patients without positive nodes, the next split used tumor size. For those
+with positive nodes, it checked whether the tumor belonged to the ER+/HER2$-$
+low-proliferation group.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\textwidth]{figures/model_decision_tree.png}
+    \caption{The first three levels of the selected decision tree. Numeric
+    thresholds are on the standardized scale.}
+    \label{fig:tree}
+\end{figure}
+
+The coefficients and tree splits describe associations learned from the data.
+They do not establish that any of these features causes death.
 
 \section{Insights and Conclusions}
 
