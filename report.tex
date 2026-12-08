@@ -1,7 +1,7 @@
 \documentclass[11pt]{article}
 
 \usepackage[margin=1in]{geometry}
-\usepackage{booktabs}
+\usepackage{booktabs,array}
 \usepackage{graphicx}
 \usepackage{hyperref}
 \usepackage{xcolor}
@@ -37,20 +37,17 @@
         Samir Sayed
     \par}
     \vfill
-    {\large Submission date: DATE-HERE\par}
+    {\large Report draft: December 7, 2026\par}
 \end{titlepage}
 \pagenumbering{roman}
 
-% Page 2: required contribution summaries. Replace planned tasks with completed work.
 \section*{Contributions}
 
-% Arun's draft contribution statement; retain only completed work at submission.
 \textbf{Arun Kulkarni (B, G, H).}\\
 Documented the METABRIC sources, loaded and merged the clinical tables, and
 defined and validated the five-year outcome. Drafted the notebook introduction,
 report introduction and data-setup methods, and the first four presentation
-slides with speaker notes. Maintained the README and Pages workflow and checked
-that the complete notebook could be executed and exported to HTML.
+slides with speaker notes. Maintained the README and Pages workflow.
 
 \textbf{Aurindom Mahanti (B, C).}\\
 Cleaned the merged METABRIC data, checked for values outside expected ranges,
@@ -62,19 +59,18 @@ and 6.
 \textbf{Giriprasad Radhakrishnan (D, E, F).}\\
 Developed the preprocessing and classification pipelines, trained and compared
 the models, and evaluated the held-out test set. Produced the model comparison,
-confusion-matrix, ROC, coefficient, and decision-tree figures.
+confusion-matrix, ROC, coefficient, and decision-tree figures. Wrote the
+modeling and results sections of the report.
 
 \textbf{Samir Sayed (F, G, H).}\\
-Developed the report narrative, ethics, limitations, conclusions, and future
-work. Prepared the presentation and coordinated the report contribution page
-and final contribution slide.
+Evaluation review, interpretation, and report assembly. The closing slides
+summarize the findings, limits, and team contributions.
 
 \clearpage
 \pagenumbering{arabic}
 
 \section{Introduction}
 
-% Drafted by Arun for Samir to review and assemble with the final report.
 The main purpose of this project is to examine whether clinical and tumor
 characteristics can help predict five-year mortality among patients in the
 METABRIC breast cancer cohort. The dataset contains information such as age at
@@ -107,7 +103,6 @@ that cohort matter when interpreting the findings.
 
 \subsection{Approved Dataset Change}
 
-% Drafted by Arun for Samir's review; approval was reported by the team.
 Checkpoints 1 and 2 used Kaggle's
 \href{https://www.kaggle.com/datasets/ankushpanday2/colorectal-cancer-global-dataset-and-predictions}
 {Colorectal Cancer Global Dataset \& Predictions}. Our earlier exploratory
@@ -126,7 +121,6 @@ come from METABRIC.
 
 \section{Data Curation}
 
-% Arun's methods draft; Aurindom and Samir can integrate with the cleaning details.
 \subsection{Source Files and Patient-Level Merge}
 
 We use the patient- and sample-level clinical tables from cBioPortal's METABRIC
@@ -219,7 +213,7 @@ too, since we want to predict from information available at baseline.
 \begin{table}[ht]
     \centering
     \small
-    \begin{tabular}{@{}p{5.2cm}p{2.3cm}p{6.6cm}@{}}
+    \begin{tabular}{@{}>{\raggedright\arraybackslash}p{5.4cm}p{2.1cm}p{6.6cm}@{}}
         \toprule
         Variable & Type & Meaning \\
         \midrule
@@ -577,26 +571,63 @@ They do not establish that any of these features causes death.
 
 \section{Insights and Conclusions}
 
-% Answer each research question directly. Distinguish statistical association
-% from prediction and statistical significance from practical usefulness.
+Table~\ref{tab:test} records the original team run. A local rerun returned
+101 tree false positives versus 102 in that run (F1 0.492 versus 0.490,
+ROC-AUC 0.704 versus 0.706). Both runs found the same 61 true positives.
+The baseline and logistic results matched to three decimal places.
+
+Among patients with recorded stage, 45 of 498 with stage 0 or 1 died
+before five years (9.0\%), compared with 64 of 125 with stage 3 or 4
+(51.2\%). Stage showed the clearest association with all-cause mortality.
+The mean age difference was only 1.56 years (Welch $p=0.052$).
+Larger tumors tended to accompany more positive lymph nodes ($r=0.27$).
+That correlation describes two predictors and does not directly measure
+their association with death. The fitted tree used node involvement at its
+first split, while the regression assigned higher scores to patients with
+more positive nodes, holding the other recorded features fixed.
+
+On the same 384 held-out patients, the majority baseline missed all 86
+deaths. Logistic regression identified 64. It also raised fewer false
+alarms than the tree, which identified 61 deaths. Logistic regression
+therefore offered the better balance of precision and recall in this
+comparison (positive-class F1 about 0.58 versus 0.49). Its ROC-AUC of
+0.826 measures how well it ranked patients across thresholds. An individual
+score would need separate calibration before anyone could interpret it as
+a five-year probability.
 
 \section{Data Science Ethics, Limitations, and Future Work}
 
-% Discuss historical-cohort generalizability, predominantly female patients,
-% unavailable demographics, missing stage/subtype values, the selected cohort
-% created by five-year follow-up requirements, all-cause mortality, unequal error
-% consequences, observational associations, and requirements for independent
-% validation and patient-safety review. Discuss survival analysis as future work.
+The five-year label required enough follow-up to establish the outcome.
+The 592 excluded records could differ systematically from the 1,917 we
+analyzed. Missing stage also limits the comparison across stages: 499
+patients had no recorded stage. A missing-value category lets the model
+use those records, but cannot recover the patient's true stage or subtype.
+Overall survival counts deaths from any cause, so these results cannot tell
+us which deaths were due to breast cancer.
+
+All analyzed patients were recorded as female. Race and geography were
+unavailable for assessing differences in errors. Changes in diagnosis and
+treatment since this historical cohort could also alter the relationship
+between recorded features and outcomes. These observational associations
+do not establish the effect of changing a treatment.
+
+Of the 135 patients logistic regression flagged, 71 survived at least five
+years. Acting on a false alarm could cause distress or unnecessary follow-up.
+The 22 missed deaths illustrate the danger of false reassurance. This model
+is for education only. A next study could use time-to-event methods to retain
+patients with known but censored follow-up. A separate, contemporary cohort
+would allow investigators to check discrimination, calibration and subgroup
+errors. Any proposed clinical use would also need a patient-safety review of
+the intended action and the consequences of each error.
 
 \section{References}
 
-% Replace this scaffold with the bibliography style used by the group.
 \begin{itemize}
     \item Curtis et al. (2012). The genomic and transcriptomic architecture of
     2,000 breast tumours reveals novel subgroups. \emph{Nature}, 486, 346--352.
     \url{https://doi.org/10.1038/nature10983}
     \item Pereira et al. (2016). The somatic mutation profiles of 2,433 breast
-    cancers refines their genomic and transcriptomic landscapes.
+    cancers refine their genomic and transcriptomic landscapes.
     \emph{Nature Communications}, 7, 11479.
     \url{https://doi.org/10.1038/ncomms11479}
     \item cBioPortal METABRIC study.

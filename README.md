@@ -50,14 +50,18 @@ The primary cohort paper is:
 - `Checkpoint_3_Final_Tutorial.ipynb` - source of truth for the final tutorial.
 - `data/` - pinned METABRIC patient and sample clinical tables plus provenance.
 - `CHECKPOINT_3_WORKPLAN.md` - team members and assigned tasks.
-- `report.tex` - Overleaf-ready report structure, including the approved dataset
-  change and required cover/contribution pages.
+- `report.tex` - report source, including the dataset change, methods, results,
+  conclusions, and contribution page. The report loads its images from `figures/`.
 - `Checkpoint_2_Preprocessing_EDA_SummaryStatistics.ipynb` - preserved original
   Checkpoint 2 submission and the data-quality evidence motivating the switch.
 - `requirements.txt` - initial reproducible Python environment specification;
   exact installed versions should be frozen after the final successful run.
 
 ## Setup
+
+Use Python 3.12 to match the Pages workflow. To rerun the archived
+Checkpoint 2 notebook, use pandas 3.x. Its text-column selection fails
+with pandas 2.2.2.
 
 ```powershell
 python -m venv .venv
