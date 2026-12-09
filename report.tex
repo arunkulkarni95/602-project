@@ -43,18 +43,26 @@
 
 \section*{Contributions}
 
-\textbf{Arun Kulkarni (B, G, H).}\\
-Documented the METABRIC sources, loaded and merged the clinical tables, and
-defined and validated the five-year outcome. Drafted the notebook introduction,
-report introduction and data-setup methods, and the first four presentation
-slides with speaker notes. Maintained the README and Pages workflow.
+\textbf{Arun Kulkarni (B, C, G, H).}\\
+Identified and sourced the original colorectal dataset and the replacement
+METABRIC data. For Checkpoint 2, implemented cleaning and preprocessing,
+including data-type conversion, missing-value and duplicate handling, and
+data-quality checks. Shared the EDA with Aurindom, contributing descriptive
+statistics and the initial early-detection versus five-year-survival chi-square
+analysis, plot, and interpretation. For Checkpoint 3, documented the METABRIC
+sources, built the initial notebook and cleaning implementation, loaded and
+merged the clinical tables, and defined and validated the five-year outcome and
+analysis cohort. Drafted the notebook and report introductions, dataset-change
+explanation and data-setup methods, and the first four presentation slides with
+speaker notes. Maintained the README and GitHub Pages workflow.
 
 \textbf{Aurindom Mahanti (B, C).}\\
-Cleaned the merged METABRIC data, checked for values outside expected ranges,
-reviewed the missing values, and wrote the data dictionary. Made the EDA plots
-and ran the tumor stage chi-square test. Also wrote the notebook's EDA
-explanations, drafted the report's cleaning and EDA sections, and made slides 5
-and 6.
+Extended the Checkpoint 2 EDA with ANOVA and correlation analyses, refined the
+chi-square analysis, and documented the data limitations. For METABRIC, reviewed
+the cleaning, range checks, missing values, and data dictionary. Produced the
+final EDA figures and completed the tumor stage chi-square interpretation.
+Wrote the notebook's EDA explanations, drafted the report's cleaning and EDA
+sections, and made slides 5 and 6.
 
 \textbf{Giriprasad Radhakrishnan (D, E, F).}\\
 Developed the preprocessing and classification pipelines, trained and compared
@@ -75,9 +83,9 @@ The main purpose of this project is to examine whether clinical and tumor
 characteristics can help predict five-year mortality among patients in the
 METABRIC breast cancer cohort. The dataset contains information such as age at
 diagnosis, tumor size, stage, and receptor status, along with recorded survival
-and follow-up. This gives us a practical setting for applying the data
-preparation, statistical analysis, and classification methods covered in DATA
-602. The original METABRIC work examined molecular subgroups alongside
+and follow-up. We apply the data preparation, statistical analysis, and
+classification methods covered in DATA 602. The original METABRIC work examined
+molecular subgroups alongside
 long-term clinical outcomes
 (\href{https://doi.org/10.1038/nature10983}{Curtis et al., 2012}). We use the
 clinical tables provided by cBioPortal to study the relationship between the
@@ -87,10 +95,8 @@ We ask three related questions. First, which clinical and tumor characteristics
 are associated with death before five years? Second, can these characteristics
 support predictions that improve on a simple baseline? Third, how do logistic
 regression and a decision tree compare on held-out patients?
-These questions let us connect the exploratory findings to a prediction task
-while using models whose behavior can be explained. Both methods were covered
-in class and give us a manageable way to compare performance, interpretability,
-and the types of prediction errors each model makes.
+Both methods were covered in class and let us compare performance,
+interpretability, and prediction errors.
 
 A useful part of this comparison is seeing whether the patterns found during
 EDA carry over into the prediction results. For example, a difference between
@@ -176,23 +182,22 @@ each one.
     node counts, tumor sizes of zero or less, and negative survival times. There
     were none, and the notebook stops with an error if any show up later.
     \item \textbf{Keep unusual values.} Some tumors reach 182~mm and some
-    patients have up to 45 positive nodes. These are medically possible, so they
-    stay.
+    patients have up to 45 positive nodes. These values passed the range checks,
+    so we retained them.
 \end{enumerate}
 
-We did not remove any duplicates. Each patient ID appears only once in each
-table.
+Each patient ID appears only once in each table.
 
 Missing values in the predictors were our biggest data quality problem. Of the
 1,917 patients, 499 (26.0\%) have no tumor stage, 213 (11.1\%) have no
 three-gene classification, and 84 (4.4\%) have no tumor grade. Positive lymph
 nodes, cellularity, histological subtype, and tumor size are each missing for
 under 4\% of patients, and every other predictor is missing for 0.1\% or fewer
-(Figure~\ref{fig:missing}). We kept these patients. Dropping everyone with a gap
-would throw away a big chunk of the data and could skew the results. So cleaning
-leaves the gaps alone. Later, the model pipeline fills numeric gaps with the
-median and puts categorical gaps in a ``Missing'' group. It learns those fill
-values from the training data only, so the test data never influences them.
+(Figure~\ref{fig:missing}). We retained these patients to avoid further reducing
+the cohort and potentially changing its composition. Missing predictor values
+remain until the model pipeline fills numeric gaps with the median and puts
+categorical gaps in a ``Missing'' group. These steps are fitted within each
+training fold.
 
 \begin{figure}[ht]
     \centering
@@ -205,10 +210,11 @@ values from the training data only, so the test data never influences them.
 
 \subsection{Analysis Variables}
 
-Table~\ref{tab:dictionary} lists the fields we use. Survival time, survival
-status, and relapse fields are only used to define the outcome. They stay out of
-the model because they would give away the answer. Treatment fields are left out
-too, since we want to predict from information available at baseline.
+Table~\ref{tab:dictionary} lists the fields we use. Overall survival time and
+status define the outcome. Survival and relapse fields are excluded from the
+predictors to prevent leakage from outcome or follow-up information. Treatment
+fields are also excluded because we predict from baseline clinical and tumor
+characteristics.
 
 \begin{table}[ht]
     \centering
@@ -244,25 +250,26 @@ imbalance matters. A model that always predicted survival would be right about
 78\% of the time and still miss every death.
 
 Patients were 61.2 years old on average at diagnosis (standard deviation 12.9).
-The other three numeric predictors are lopsided, with lots of low values and a
+The other three numeric predictors are right-skewed, with many low values and a
 few very high ones (Figure~\ref{fig:distributions}). Half the patients have no
 positive lymph nodes, the median tumor is 23~mm, and the median mutation burden
-is 6.5. The usual 1.5 times IQR rule flags 146 tumors as unusually large. They
-are real measurements, so we kept them.
+is 6.5. The usual 1.5 times IQR rule flags 146 tumors as unusually large. We
+retained them because they passed the stated range checks; an IQR flag alone
+was insufficient grounds for removal.
 
 \begin{figure}[ht]
     \centering
     \includegraphics[width=0.9\textwidth]{figures/eda_distributions.png}
     \caption{The four numeric predictors. Age is fairly balanced around the
-    middle. Positive nodes, tumor size, and mutation burden pile up at low values
+    middle. Positive nodes, tumor size, and mutation burden have many low values
     with a long tail of higher ones.}
     \label{fig:distributions}
 \end{figure}
 
 The correlation heatmap (Figure~\ref{fig:correlation}) shows that most numeric
 predictors have little linear relationship with each other. Tumor size and
-positive nodes are the closest pair, and even that link is weak ($r = 0.27$). So
-the predictors are not simply repeating one another.
+positive nodes have the strongest pairwise linear correlation, which is weak
+($r = 0.27$).
 
 \begin{figure}[ht]
     \centering
@@ -279,8 +286,8 @@ Our first question was whether tumor stage is linked to death within five
 years. Both are categories, so we used a chi-square test of independence. Stages
 0 and 1 were combined, and so were stages 3 and 4, because the separate groups
 were small. The null hypothesis is that stage and outcome are independent. The
-alternative is that they are associated. The test wants every expected count to
-be at least 5. Ours are all at least 27.1, so it is a good fit.
+alternative is that they are associated. We checked that every expected cell
+count was at least 5. The smallest was 27.1, satisfying this assumption.
 
 The death rate climbs with stage (Figure~\ref{fig:stage}): 9.0\% at stage 0/1
 (45 of 498 patients), 24.9\% at stage 2 (198 of 795), and 51.2\% at stage 3/4
@@ -288,10 +295,9 @@ The death rate climbs with stage (Figure~\ref{fig:stage}): 9.0\% at stage 0/1
 $p < 0.001$. That is well below 0.05, so we reject the null hypothesis. The link
 is moderate (Cram\'er's $V \approx 0.29$).
 
-Two limits apply. First, this is an association and does not show that stage
-causes death. Second, 499 patients (26\%) had no stage recorded and had to be
-left out. Their death rate was 24.1\%, close to the overall 22.3\%, but we
-cannot rule out some bias from leaving them out.
+The stage comparison excludes 499 patients (26\%) with no recorded stage. Their
+death rate was 24.0\%, close to the overall 22.3\%. Excluding these patients
+could still bias the stage comparison.
 
 \begin{figure}[ht]
     \centering
@@ -304,17 +310,17 @@ cannot rule out some bias from leaving them out.
 \subsection{Conclusion 2: Age at Diagnosis and Five-Year Mortality}
 
 Next we asked whether patients who died within five years were older at
-diagnosis. We compared average ages with a Welch t-test, which does not need the
-two groups to have the same spread. The null hypothesis is that the average ages
-are equal. The groups are large (427 and 1,490 patients), so the test copes well
-with the small departures from a bell shape in the data.
+diagnosis. We compared average ages with a Welch t-test, which allows unequal
+group variances. The null hypothesis is that the average ages are equal. The
+large groups (427 and 1,490 patients) support the test's robustness to small
+departures from normality.
 
 Patients who died averaged 62.4 years at diagnosis, against 60.8 years for those
 who did not, a gap of 1.6 years. The test gives $t = 1.95$ and $p = 0.052$.
 That is just above 0.05, so we fail to reject the null hypothesis. The
 difference is small (Cohen's $d \approx 0.12$), and the two age distributions
-overlap almost completely (Figure~\ref{fig:age}). Age alone says little about
-who dies within five years, so we treat this as weak evidence at best.
+overlap almost completely (Figure~\ref{fig:age}). This comparison provides
+limited evidence of a difference in mean age between the outcome groups.
 
 \begin{figure}[ht]
     \centering
@@ -331,13 +337,12 @@ are numeric, so we used Pearson correlation. The null hypothesis is that the tru
 correlation is zero. We looked at the scatterplot first, in case unusual points
 or a curved pattern might distort the result.
 
-The link is positive but weak ($r = 0.27$, $p < 0.001$, $n = 1{,}827$), so we
+The correlation is weak and positive ($r = 0.27$, $p < 0.001$, $n = 1{,}827$), so we
 reject the null hypothesis (Figure~\ref{fig:sizenodes}). Since $r^2 \approx 0.07$,
 tumor size explains only about 7\% of the variation in node counts. Most
 patients have few or no positive nodes, and a handful have far higher counts. A
-Spearman check gives a similar answer ($\rho = 0.30$), so those extreme points
-do not seem to be driving the result. As before, the two measures move together,
-but that does not show that one causes the other.
+Spearman check gives a similar answer ($\rho = 0.30$), supporting a weak positive
+association under a rank-based measure as well.
 
 \begin{figure}[ht]
     \centering
@@ -349,12 +354,9 @@ but that does not show that one causes the other.
 
 \subsection{What This Means for Modeling}
 
-The EDA shapes how we build the models. Stage clearly relates to the outcome,
-but we need to look at all the predictors together to see what each one adds.
-Deaths are the less common outcome, so we use a stratified split, class weights,
-and F1 score instead of accuracy alone. And we fill in missing stage and subtype
-values inside the training folds, so the test data cannot influence those
-choices.
+The stage association and the weak pairwise numeric correlations motivate
+examining the predictors together. We compare models using a stratified split,
+class weights, and macro-F1, with preprocessing fitted within the training folds.
 
 \section{Primary Machine-Learning Analysis}
 
@@ -376,7 +378,7 @@ scope of prediction at diagnosis. Survival time, survival status and relapse
 fields were removed because they contain information used to define the outcome
 or recorded during follow-up. Treatment variables were also excluded because
 the project asks for prediction from baseline clinical and tumor
-characteristics, and treatment is not part of that question. We removed patient
+characteristics. We removed patient
 and sample IDs, cohort labels and the Nottingham Prognostic Index as well. The
 index combines tumor size, lymph-node involvement and grade, all of which were
 already included separately. An assertion in the notebook checks that none of
@@ -392,10 +394,8 @@ until the final evaluation.
 All preprocessing was carried out within scikit-learn pipelines. Missing numeric
 values were replaced with the median, missingness indicators were added, and
 numeric features were standardized. Missing categorical values received a
-separate ``Missing'' label before one-hot encoding. Keeping these steps inside
-the pipelines ensured that preprocessing was fitted using only the training
-portion of each fold, so information from the validation or test patients could
-not influence it.
+separate ``Missing'' label before one-hot encoding. The pipelines fitted
+preprocessing using only the training portion of each fold.
 
 \subsection{Models and Cross-Validation}
 
@@ -439,15 +439,15 @@ the final evaluation on the held-out test set.
 \subsection{Cross-Validation}
 
 Table~\ref{tab:cv} summarizes the cross-validation results. Both predictive
-models clearly outperformed the dummy baseline. Logistic regression achieved the
-highest average score and showed less variation across folds than the decision
-tree, so we selected it for final evaluation. Performance was also consistent
+models had higher mean macro-F1 than the dummy baseline. Logistic regression
+achieved the highest mean macro-F1 and showed less variation across folds than
+the decision tree, so it was our preferred model before test evaluation.
+Performance was also consistent
 across the three $C$ values tested, with scores of 0.620, 0.619 and 0.616. This
-suggests that the result was not particularly sensitive to the regularization
-setting.
+suggests similar performance across the regularization settings tested.
 
 The decision tree showed a clear tendency to overfit when its depth was
-unrestricted. It scored 0.82 on the training folds but only 0.575 on the
+unrestricted. Its macro-F1 was 0.82 on the training folds and 0.575 on the
 validation folds. Limiting its maximum depth to 5 reduced this gap, bringing the
 training and validation scores to approximately 0.67 and 0.60 respectively.
 
@@ -470,10 +470,10 @@ training and validation scores to approximately 0.67 and 0.60 respectively.
 
 Table~\ref{tab:test} presents the results for the 384 held-out patients,
 including 86 who died within five years. Logistic regression achieved the
-highest F1 score, recall, precision and ROC-AUC. The dummy baseline was better
-only on accuracy and specificity, and only because it predicted survival for
-every patient. These results followed the same ranking as in cross-validation,
-and no model settings were changed after examining the test results.
+highest positive-class F1, recall, precision and ROC-AUC. The dummy baseline
+achieved the highest accuracy and specificity by predicting survival for every
+patient. The ranking by positive-class F1 matched the cross-validation ranking
+by macro-F1. Model settings remained fixed during test evaluation.
 
 \begin{table}[ht]
     \centering
@@ -493,18 +493,18 @@ and no model settings were changed after examining the test results.
     \label{tab:test}
 \end{table}
 
-The dummy baseline highlights the limitations of accuracy in this dataset. By
-predicting that every patient would survive, it achieved the highest accuracy,
-0.776, while failing to identify any of the 86 deaths.
-
 Figure~\ref{fig:confusion} shows the breakdown of correct and incorrect
-predictions. Logistic regression identified 64 of the 86 deaths and missed 22.
-It also incorrectly predicted death for 71 of the 298 survivors, meaning that
-just under half of its death predictions were correct. This reflects the
-intended tradeoff from class weighting, which places greater emphasis on
-identifying deaths. In a healthcare setting, missing a high-risk patient is
-generally considered more serious than raising a false alarm. The decision tree
-identified a similar number of deaths (61) but produced more false alarms (102).
+predictions. The dummy baseline missed all 86 deaths, giving zero recall for
+the positive class. Logistic regression identified 64 of the 86 deaths and
+missed 22 (recall 0.744). It incorrectly predicted death for 71 of the 298
+survivors, giving precision 0.474 and specificity 0.762. Balanced class weights
+give deaths greater weight during training. The decision tree identified 61
+deaths (recall 0.709) and produced 102 false positives (precision 0.374).
+
+Table~\ref{tab:test} records the original team run. A local rerun returned
+101 tree false positives versus 102 in that run (positive-class F1 0.492 versus
+0.490, ROC-AUC 0.704 versus 0.706). Both runs found the same 61 true positives.
+The baseline and logistic results matched to three decimal places.
 
 \begin{figure}[ht]
     \centering
@@ -566,50 +566,53 @@ low-proliferation group.
     \label{fig:tree}
 \end{figure}
 
-The coefficients and tree splits describe associations learned from the data.
-They do not establish that any of these features causes death.
+The coefficients and tree splits describe observational associations.
 
 \section{Insights and Conclusions}
 
-Table~\ref{tab:test} records the original team run. A local rerun returned
-101 tree false positives versus 102 in that run (F1 0.492 versus 0.490,
-ROC-AUC 0.704 versus 0.706). Both runs found the same 61 true positives.
-The baseline and logistic results matched to three decimal places.
+Tumor stage showed the clearest association with five-year all-cause mortality
+among the relationships tested in EDA. Among patients with recorded stage,
+45 of 498 with stage 0 or 1 died before five years (9.0\%), compared with
+198 of 795 at stage 2 (24.9\%) and 64 of 125 at stage 3 or 4 (51.2\%). The
+chi-square test supports an association ($\chi^2=116.0$, 2 degrees of freedom,
+$p<0.001$), with a moderate effect size (Cram\'er's $V\approx0.29$). The mean
+age difference was 1.56 years (Cohen's $d\approx0.12$); the Welch t-test
+($p=0.052$) did not meet the 0.05 significance threshold. Tumor size and positive
+lymph nodes had a weak positive correlation ($r=0.27$, $p<0.001$), describing
+the relationship between those two predictors. Node involvement also appeared
+in the tree's first split and had a positive coefficient in the regression.
 
-Among patients with recorded stage, 45 of 498 with stage 0 or 1 died
-before five years (9.0\%), compared with 64 of 125 with stage 3 or 4
-(51.2\%). Stage showed the clearest association with all-cause mortality.
-The mean age difference was only 1.56 years (Welch $p=0.052$).
-Larger tumors tended to accompany more positive lymph nodes ($r=0.27$).
-That correlation describes two predictors and does not directly measure
-their association with death. The fitted tree used node involvement at its
-first split, while the regression assigned higher scores to patients with
-more positive nodes, holding the other recorded features fixed.
+The clinical features improved detection of deaths over the majority baseline
+on the 384 held-out patients. The baseline achieved 77.6\% accuracy and zero
+recall for deaths. Logistic regression achieved 75.8\% accuracy and identified
+64 of the 86 deaths, giving recall of 74.4\%. Of its 135 death predictions, 64
+were correct, giving precision of 47.4\%. Its 71 false positives and 22 false
+negatives show the errors accompanying this improvement in recall.
 
-On the same 384 held-out patients, the majority baseline missed all 86
-deaths. Logistic regression identified 64. It also raised fewer false
-alarms than the tree, which identified 61 deaths. Logistic regression
-therefore offered the better balance of precision and recall in this
-comparison (positive-class F1 about 0.58 versus 0.49). Its ROC-AUC of
-0.826 measures how well it ranked patients across thresholds. An individual
-score would need separate calibration before anyone could interpret it as
-a five-year probability.
+Logistic regression had higher measured recall and precision than the decision
+tree, whose recall was 70.9\% and precision was 37.4\%. Logistic regression's
+positive-class F1 was 0.579 versus 0.490 for the tree, and its ROC-AUC was 0.826
+versus 0.706 (Table~\ref{tab:test}). These results favor logistic regression for
+this comparison. Model selection used five-fold cross-validation macro-F1,
+which averaged 0.620 for logistic regression, 0.598 for the tree, and 0.437 for
+the baseline. ROC-AUC measures ranking across thresholds; interpreting an
+individual score as a five-year probability would require separate calibration.
 
 \section{Data Science Ethics, Limitations, and Future Work}
 
 The five-year label required enough follow-up to establish the outcome.
 The 592 excluded records could differ systematically from the 1,917 we
 analyzed. Missing stage also limits the comparison across stages: 499
-patients had no recorded stage. A missing-value category lets the model
-use those records, but cannot recover the patient's true stage or subtype.
-Overall survival counts deaths from any cause, so these results cannot tell
-us which deaths were due to breast cancer.
+patients had no recorded stage. A missing-value category lets the model use
+those records while leaving the true stage or subtype unknown. Overall survival
+counts deaths from any cause; breast-cancer-specific mortality would require
+cause-of-death information.
 
 All analyzed patients were recorded as female. Race and geography were
 unavailable for assessing differences in errors. Changes in diagnosis and
 treatment since this historical cohort could also alter the relationship
-between recorded features and outcomes. These observational associations
-do not establish the effect of changing a treatment.
+between recorded features and outcomes. Estimating the effect of changing a
+treatment would require a causal analysis designed for that question.
 
 Of the 135 patients logistic regression flagged, 71 survived at least five
 years. Acting on a false alarm could cause distress or unnecessary follow-up.
@@ -634,9 +637,6 @@ the intended action and the consequences of each error.
     \url{https://www.cbioportal.org/study/summary?id=brca_metabric}
     \item cBioPortal. Clinical data file formats.
     \url{https://docs.cbioportal.org/file-formats/\#clinical-data}
-    \item Alam, F. (2026). DATA 602 course materials: Week 2, experimental
-    design and inference; Week 3, pandas and SQL; Week 6, data cleaning.
-    Lecture slides, University of Maryland.
 \end{itemize}
 
 \end{document}
