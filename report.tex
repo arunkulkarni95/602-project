@@ -36,43 +36,46 @@
         Giriprasad Radhakrishnan\\
         Samir Sayed
     \par}
-    \vfill
-    {\large Report draft: December 7, 2026\par}
 \end{titlepage}
 \pagenumbering{roman}
 
 \section*{Contributions}
 
 \textbf{Arun Kulkarni (B, C, G, H).}\\
-Identified and sourced the original colorectal dataset and the replacement
-METABRIC data. For Checkpoint 2, implemented cleaning and preprocessing,
-including data-type conversion, missing-value and duplicate handling, and
-data-quality checks. Shared the EDA with Aurindom, contributing descriptive
-statistics and the initial early-detection versus five-year-survival chi-square
-analysis, plot, and interpretation. For Checkpoint 3, documented the METABRIC
-sources, built the initial notebook and cleaning implementation, loaded and
-merged the clinical tables, and defined and validated the five-year outcome and
-analysis cohort. Drafted the notebook and report introductions, dataset-change
-explanation and data-setup methods, and the first four presentation slides with
-speaker notes. Maintained the README and GitHub Pages workflow.
+Identified and sourced the colorectal and METABRIC datasets. Implemented
+Checkpoint 2 cleaning, preprocessing, descriptive statistics, and the initial
+chi-square analysis and plot, sharing EDA with Aurindom. For METABRIC, built the
+initial notebook and cleaning code, merged the source tables, and defined and
+validated the five-year outcome and cohort. Wrote the introductions,
+dataset-change explanation, and data-setup methods; prepared the first four
+slides with speaker notes; maintained the README and GitHub Pages workflow.
 
 \textbf{Aurindom Mahanti (B, C).}\\
-Extended the Checkpoint 2 EDA with ANOVA and correlation analyses, refined the
-chi-square analysis, and documented the data limitations. For METABRIC, reviewed
-the cleaning, range checks, missing values, and data dictionary. Produced the
-final EDA figures and completed the tumor stage chi-square interpretation.
-Wrote the notebook's EDA explanations, drafted the report's cleaning and EDA
-sections, and made slides 5 and 6.
+Extended Checkpoint 2 EDA with ANOVA and correlation analyses, chi-square
+refinements, and data limitations. For METABRIC, reviewed cleaning, range checks,
+missingness, and the data dictionary; completed the EDA interpretations and
+stage chi-square discussion. Produced the six final EDA figures and wrote the
+report's cleaning and EDA sections. Prepared slides 5 and 6 with speaker notes
+on data quality, stage, age, and tumor-size/node relationships.
 
 \textbf{Giriprasad Radhakrishnan (D, E, F).}\\
-Developed the preprocessing and classification pipelines, trained and compared
-the models, and evaluated the held-out test set. Produced the model comparison,
-confusion-matrix, ROC, coefficient, and decision-tree figures. Wrote the
-modeling and results sections of the report.
+Completed the notebook's cross-validation and held-out result interpretations
+for the majority baseline, logistic regression, and decision tree. Documented
+tuning choices, overfitting, prediction errors, coefficients, and tree splits.
+Produced the model-workflow, confusion-matrix, ROC, coefficient, and decision-tree
+figures. Wrote the report's machine-learning methods and results sections,
+explaining feature selection, leakage controls, preprocessing, model comparison,
+and performance on the held-out patients.
 
 \textbf{Samir Sayed (F, G, H).}\\
-Evaluation review, interpretation, and report assembly. The closing slides
-summarize the findings, limits, and team contributions.
+Wrote the notebook's final conclusions and ethics discussion and the report's
+conclusions, limitations, and future-work sections. Answered the research
+questions using the EDA and model results, explained prediction errors, and
+discussed missing data, cohort selection, generalizability, and further
+validation. Assembled and edited the report, revised its contribution page,
+corrected reference wording, and adjusted the data dictionary table for
+readability. Updated the README with the final report description and
+environment requirements.
 
 \clearpage
 \pagenumbering{arabic}
@@ -253,9 +256,7 @@ Patients were 61.2 years old on average at diagnosis (standard deviation 12.9).
 The other three numeric predictors are right-skewed, with many low values and a
 few very high ones (Figure~\ref{fig:distributions}). Half the patients have no
 positive lymph nodes, the median tumor is 23~mm, and the median mutation burden
-is 6.5. The usual 1.5 times IQR rule flags 146 tumors as unusually large. We
-retained them because they passed the stated range checks; an IQR flag alone
-was insufficient grounds for removal.
+is 6.5. We retained extreme values that passed the stated range checks.
 
 \begin{figure}[ht]
     \centering
@@ -388,8 +389,10 @@ these excluded columns enters the model.
 
 We reserved 20\% of patients for testing using a stratified split with a random
 seed of 42. This produced 1,533 training patients and 384 test patients, with
-death rates of 22.2\% and 22.4\%, respectively. The test set remained untouched
-until the final evaluation.
+death rates of 22.2\% and 22.4\%, respectively. EDA describes the full evaluable
+cohort. The test set was excluded from fitting preprocessing, training models,
+and selecting hyperparameters. The same seed was set for shuffled
+cross-validation, logistic regression, and the decision tree.
 
 All preprocessing was carried out within scikit-learn pipelines. Missing numeric
 values were replaced with the median, missingness indicators were added, and
@@ -501,10 +504,12 @@ survivors, giving precision 0.474 and specificity 0.762. Balanced class weights
 give deaths greater weight during training. The decision tree identified 61
 deaths (recall 0.709) and produced 102 false positives (precision 0.374).
 
-Table~\ref{tab:test} records the original team run. A local rerun returned
-101 tree false positives versus 102 in that run (positive-class F1 0.492 versus
-0.490, ROC-AUC 0.704 versus 0.706). Both runs found the same 61 true positives.
-The baseline and logistic results matched to three decimal places.
+The detailed results use the original team run: decision-tree ROC-AUC 0.706,
+positive-class F1 0.490, and 102 false positives. The submitted slides show the
+tree ROC-AUC as 0.70; 0.706 rounds to 0.71 at two decimal places. A previously
+documented local rerun gave ROC-AUC 0.704, F1 0.492, and 101 false positives.
+Both runs detected 61 deaths, and the baseline and logistic results matched to
+three decimal places.
 
 \begin{figure}[ht]
     \centering
@@ -539,10 +544,8 @@ Age had the largest positive coefficient (+0.47), although the t-test in
 Section~3 found no significant age difference between the outcome groups. These
 findings address different questions: the t-test examines age on its own,
 whereas the regression coefficient describes its association with the outcome
-after accounting for the other features. Age also overlaps strongly with
-inferred menopausal state in this dataset. Premenopausal patients ranged from
-21.9 to 50.0 years old, while postmenopausal patients ranged from 50.0 to 96.3,
-suggesting that these features contain much of the same information.
+after accounting for the other features. Age and inferred menopausal state
+also overlap strongly in this dataset.
 
 \begin{figure}[ht]
     \centering
