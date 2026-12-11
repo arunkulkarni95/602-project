@@ -50,18 +50,18 @@ The primary cohort paper is:
 - `Checkpoint_3_Final_Tutorial.ipynb` - source of truth for the final tutorial.
 - `data/` - pinned METABRIC patient and sample clinical tables plus provenance.
 - `CHECKPOINT_3_WORKPLAN.md` - team members and assigned tasks.
-- `report.tex` - report source, including the dataset change, methods, results,
+- `report.tex` - local report source, including the dataset change, methods, results,
   conclusions, and contribution page. The report loads its images from `figures/`.
 - `Checkpoint_2_Preprocessing_EDA_SummaryStatistics.ipynb` - preserved original
   Checkpoint 2 submission and the data-quality evidence motivating the switch.
-- `requirements.txt` - initial reproducible Python environment specification;
-  exact installed versions should be frozen after the final successful run.
+- `requirements.txt` - dependency ranges for manually running the analysis.
 
 ## Setup
 
-Use Python 3.12 to match the Pages workflow. To rerun the archived
-Checkpoint 2 notebook, use pandas 3.x. Its text-column selection fails
-with pandas 2.2.2.
+For a manual analysis run, use Python 3.13.1. The saved final run records pandas
+3.1.2 and NumPy 2.5.5. The notebook uses seed 42 for its random steps.
+To rerun the archived Checkpoint 2 notebook, use pandas 3.x; its text-column
+selection fails with pandas 2.2.2.
 
 ```powershell
 python -m venv .venv
@@ -70,15 +70,19 @@ python -m pip install -r requirements.txt
 jupyter notebook Checkpoint_3_Final_Tutorial.ipynb
 ```
 
+Manually running the notebook refreshes its results. Save the outputs and check
+them against the report before publishing.
+
 ## Published tutorial
 
-The executed notebook is published at
+The saved notebook outputs are published at
 [https://arunkulkarni95.github.io/602-project/](https://arunkulkarni95.github.io/602-project/).
-Every push to `main` rebuilds and deploys the tutorial automatically. This
-includes both direct pushes and pull-request merges.
+Every push to `main`, including a pull-request merge, exports and deploys the
+saved outputs without rerunning the analysis. CI uses Python 3.13 and
+nbconvert 7.18.0 for HTML rendering.
 
 To produce the same page locally, run:
 
 ```powershell
-jupyter nbconvert --to html --execute Checkpoint_3_Final_Tutorial.ipynb --output index.html --output-dir docs
+jupyter nbconvert --to html Checkpoint_3_Final_Tutorial.ipynb --output index.html --output-dir docs
 ```

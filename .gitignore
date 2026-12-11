@@ -211,7 +211,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-# LaTeX build artifacts (keep report.tex tracked)
+# Local report and LaTeX build artifacts
+/report.tex
 *.aux
 *.bbl
 *.blg
